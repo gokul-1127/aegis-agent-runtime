@@ -94,6 +94,7 @@ aegis/
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md)
+- [Architecture diagrams](docs/ARCHITECTURE_DIAGRAM.md)
 - [Implementation status](IMPLEMENTATION_STATUS.md)
 - [Architecture decisions](DECISIONS.md)
 
