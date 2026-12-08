@@ -76,6 +76,10 @@ aegis/
 2. Follow the frontend setup instructions in [frontend/README.md](frontend/README.md).
 3. Review the API routes and schemas in `backend/app/`.
 
+## Continuous integration
+
+GitHub Actions runs the backend test suite on pushes and pull requests targeting `master` or `main`. The workflow uses Python 3.12, installs `backend/requirements.txt`, and runs `python -m pytest -q` from the `backend/` directory.
+
 ## Engineering decisions
 
 - **Local-first development:** SQLite keeps the development setup lightweight.
