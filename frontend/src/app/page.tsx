@@ -59,13 +59,14 @@ export default function Dashboard() {
     async function load() {
       setLoading(true);
       try {
-        const [t, w, tenants] = await Promise.all([
+        const [t, w, tenants, profile] = await Promise.all([
           request("/api/v1/tasks?page=1&page_size=50"),
           request("/api/v1/workflows?limit=50"),
           request("/api/v1/auth/tenants"),
+          request("/api/v1/auth/me"),
         ]);
-        const taskData = await t.json(); const workflowData = await w.json(); const tenantData = await tenants.json();
-        if (!cancelled) { setTasks(taskData.items); setTotal(taskData.total); setWorkflows(workflowData); setWorkspaces(tenantData); setError(""); }
+        const taskData = await t.json(); const workflowData = await w.json(); const tenantData = await tenants.json(); const profileData = await profile.json();
+        if (!cancelled) { setTasks(taskData.items); setTotal(taskData.total); setWorkflows(workflowData); setWorkspaces(tenantData); setActiveTenant(profileData.tenant_id); setError(""); }
       } catch (err) { if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load dashboard"); }
       finally { if (!cancelled) setLoading(false); }
     }
