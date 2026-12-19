@@ -10,7 +10,7 @@ from app.models import orchestration as _orchestration_models  # noqa: F401
 from app.routers.health import router as health_router
 from app.routers.tasks import router as tasks_router
 from app.routers.workflows import router as workflows_router
-from app.security import api_key_guard
+from app.security import api_key_guard, api_rate_limit_guard
 
 
 @asynccontextmanager
@@ -35,6 +35,7 @@ app.add_middleware(
 )
 
 app.middleware("http")(api_key_guard)
+app.middleware("http")(api_rate_limit_guard)
 
 app.include_router(health_router, prefix=settings.api_v1_prefix)
 app.include_router(tasks_router, prefix=settings.api_v1_prefix)
