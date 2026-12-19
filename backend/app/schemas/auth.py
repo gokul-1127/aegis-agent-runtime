@@ -23,3 +23,13 @@ class TenantResponse(BaseModel):
     name: str
     slug: str
     role: str
+
+class MemberCreateRequest(BaseModel):
+    email: EmailStr
+    role: str = Field(default="MEMBER", pattern="^(ADMIN|MEMBER)$")
+
+class MemberResponse(BaseModel):
+    user_id: str
+    email: EmailStr
+    full_name: str
+    role: str
