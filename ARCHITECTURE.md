@@ -2,74 +2,57 @@
 
 ## Overview
 
-AEGIS is a local-first autonomous AI agent execution platform. It consists of a
-Python backend built with FastAPI and a Next.js frontend.
+AEGIS is a local-first AI task execution platform. The repository contains a
+FastAPI backend, provider abstraction, dependency-aware workflow engine, audit
+records, and a Next.js dashboard.
 
-## Design Principles
+## Components
 
-1. **Local-first**: Runs on local hardware. No cloud dependencies.
-2. **Lightweight**: Minimal dependencies. SQLite for development.
-3. **Modular**: Each component is a separate module with a clear interface.
-4. **Testable**: Every module has unit tests.
+- **API:** FastAPI REST endpoints under `/api/v1`.
+- **Persistence:** SQLAlchemy models with SQLite as the development default.
+- **Providers:** deterministic MockProvider and optional Ollama HTTP provider.
+- **Task engine:** executes individual tasks and tracks task lifecycle.
+- **Workflow engine:** sequentially executes steps in dependency order, passes
+  prerequisite outputs to dependent steps, blocks dependants after prerequisite
+  failure, and records workflow audit events.
+- **Dashboard:** Next.js interface for viewing task status and recent activity.
 
-## High-Level Components
+## Workflow semantics
 
-### Backend (`backend/`)
+Workflow dependencies refer to earlier step positions. A step runs only after
+all declared prerequisites complete successfully. Independent steps continue
+even if another branch fails. The first implementation is sequential, not
+parallel. A workflow is marked FAILED if any step fails or is blocked.
 
-- **API**: FastAPI application exposing REST endpoints.
-- **Database**: SQLAlchemy ORM. SQLite during development, PostgreSQL later.
-- **Tests**: pytest-based unit tests.
+## Runtime and safety boundaries
 
-### Frontend (`frontend/`)
+SQLite is intended for local development and single-instance use. The current
+engine is not a distributed job queue and does not claim exactly-once execution
+across multiple workers. Authentication, authorization, rate limiting, and
+production-grade secret management remain deployment requirements; see
+[Security](docs/SECURITY.md).
 
-- **UI**: Next.js application.
+## Local development
 
-### Documentation (`docs/`)
+Backend:
 
-- Design documents, API specs, and guides.
-
-### Benchmarks (`benchmarks/`)
-
-- Performance and benchmarking tests.
-
-### Scripts (`scripts/`)
-
-- Utility and setup scripts.
-
-## Technology Stack
-
-| Layer       | Technology          | Status     |
-|-------------|---------------------|------------|
-| Backend     | Python 3.14, FastAPI | Complete  |
-| ORM         | SQLAlchemy 2.x      | Complete   |
-| Database    | SQLite (dev)        | Complete   |
-| Frontend    | Next.js             | Planned    |
-| Testing     | pytest              | Complete   |
-
-## Backend Modules
-
-- **`app/models/`**: SQLAlchemy ORM models (Task with status, payloads, timestamps).
-- **`app/schemas/`**: Pydantic v2 schemas for request/response validation.
-- **`app/providers/`**: Provider abstraction (`BaseProvider` ABC) with `MockProvider`
-  for development. Real LLM providers (Ollama) plug in later.
-- **`app/engine/`**: `ExecutionEngine` orchestrates task lifecycle with transaction
-  safety and duplicate execution prevention.
-- **`app/routers/`**: FastAPI routers exposing REST endpoints.
-- **`app/task.py`**: `TaskStatus` enum (PENDING, RUNNING, COMPLETED, FAILED, CANCELLED).
-
-## Task Lifecycle
-
-```
-PENDING --execute--> RUNNING --complete--> COMPLETED
-   |            |
-   |            +--failure--> FAILED
-   |
-   +--cancel--> CANCELLED
+```bash
+cd backend
+python -m pip install -r requirements.txt
+python -m pytest -q
+uvicorn app.main:app --reload
 ```
 
-## Future Components
+Frontend:
 
-- Agent engine (governance, intelligence beyond execution)
-- Real LLM providers (Ollama)
-- PostgreSQL migration
-- Docker deployment
+```bash
+cd frontend
+npm install
+NEXT_PUBLIC_AEGIS_API_URL=http://localhost:8000 npm run dev
+```
+
+Docker:
+
+```bash
+docker compose up --build
+```
