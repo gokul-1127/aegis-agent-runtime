@@ -101,7 +101,7 @@ def test_execute_task_not_found():
     engine = ExecutionEngine()
 
     try:
-        engine.execute_task(str(uuid.uuid4()))
+        engine.execute_task(str(uuid.uuid4()), tid)
         assert False, "Should have raised ValueError"
     except ValueError as exc:
         assert "not found" in str(exc).lower()
