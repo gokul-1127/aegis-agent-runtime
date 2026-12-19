@@ -1,13 +1,13 @@
 """Workflow orchestration and audit API."""
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import get_db, init_db
 from app.engine.orchestration import (
     OrchestrationEngine, WorkflowNotExecutableError, WorkflowNotFoundError,
 )
-from app.models.orchestration import AuditEvent, Workflow
+from app.models.orchestration import AuditEvent, Workflow, WorkflowStep
 from app.providers.factory import create_provider
 from app.schemas.orchestration import (
     AuditEventResponse, WorkflowCreate, WorkflowResponse,
@@ -17,20 +17,18 @@ router = APIRouter(prefix="/workflows", tags=["workflows"])
 
 
 def get_orchestration_engine() -> OrchestrationEngine:
+    init_db()
     return OrchestrationEngine(provider=create_provider())
 
 
 @router.post("", response_model=WorkflowResponse, status_code=status.HTTP_201_CREATED)
-def create_workflow(payload: WorkflowCreate, db: Session = Depends(get_db)):
+def create_workflow(payload: WorkflowCreate):
     engine = get_orchestration_engine()
-    try:
-        workflow = engine.create_workflow(
-            payload.name, payload.description,
-            [step.model_dump() for step in payload.steps],
-        )
-        return workflow
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    workflow = engine.create_workflow(
+        payload.name, payload.description,
+        [step.model_dump() for step in payload.steps],
+    )
+    return workflow
 
 
 @router.get("/{workflow_id}", response_model=WorkflowResponse)
@@ -60,17 +58,13 @@ def get_workflow_audit(workflow_id: str, db: Session = Depends(get_db)):
     ).scalar_one_or_none()
     if exists is None:
         raise HTTPException(status_code=404, detail="Workflow not found")
+    step_ids = select(WorkflowStep.id).where(WorkflowStep.workflow_id == workflow_id)
     events = db.execute(
         select(AuditEvent).where(
-            ((AuditEvent.entity_type == "workflow") & (AuditEvent.entity_id == workflow_id))
-            | ((AuditEvent.entity_type == "workflow_step") & (
-                AuditEvent.entity_id.in_(
-                    select(WorkflowStep.id).where(WorkflowStep.workflow_id == workflow_id)
-                )
-            ))
+            or_(
+                (AuditEvent.entity_type == "workflow") & (AuditEvent.entity_id == workflow_id),
+                (AuditEvent.entity_type == "workflow_step") & AuditEvent.entity_id.in_(step_ids),
+            )
         ).order_by(AuditEvent.created_at, AuditEvent.id)
     ).scalars().all()
     return events
-
-
-from app.models.orchestration import WorkflowStep
