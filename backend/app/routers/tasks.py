@@ -49,22 +49,20 @@ def get_task(task_id: str, db: Session = Depends(get_db), context: dict = Depend
     return _task_to_response(task)
 
 @router.post("/tasks/{task_id}/execute", response_model=TaskResultResponse)
-def execute_task(task_id: str, engine: ExecutionEngine = Depends(get_engine), context: dict = Depends(get_current_context)) -> TaskResultResponse:
+def execute_task(task_id: str, engine: ExecutionEngine = Depends(get_engine), db: Session = Depends(get_db), context: dict = Depends(get_current_context)) -> TaskResultResponse:
     try: result = engine.execute_task(_valid_id(task_id), context["tenant_id"])
     except TaskNotFoundError as exc: raise HTTPException(status_code=404, detail="Task not found") from exc
     except TaskNotExecutableError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
-    with next(get_db()) as db:
-        task = db.execute(select(Task).where(Task.id == result["task_id"], Task.tenant_id == context["tenant_id"])).scalar_one()
-        return TaskResultResponse(id=task.id, name=task.name, status=task.status, output_payload=task.output_payload, error_message=task.error_message, started_at=task.started_at, completed_at=task.completed_at)
+    task = db.execute(select(Task).where(Task.id == result["task_id"], Task.tenant_id == context["tenant_id"])).scalar_one()
+    return TaskResultResponse(id=task.id, name=task.name, status=task.status, output_payload=task.output_payload, error_message=task.error_message, started_at=task.started_at, completed_at=task.completed_at)
 
 @router.post("/tasks/{task_id}/cancel", response_model=TaskResponse)
-def cancel_task(task_id: str, engine: ExecutionEngine = Depends(get_engine), context: dict = Depends(get_current_context)) -> TaskResponse:
+def cancel_task(task_id: str, engine: ExecutionEngine = Depends(get_engine), db: Session = Depends(get_db), context: dict = Depends(get_current_context)) -> TaskResponse:
     try: engine.cancel_task(_valid_id(task_id), context["tenant_id"])
     except TaskNotFoundError as exc: raise HTTPException(status_code=404, detail="Task not found") from exc
     except TaskNotExecutableError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
-    with next(get_db()) as db:
-        task = db.execute(select(Task).where(Task.id == _valid_id(task_id), Task.tenant_id == context["tenant_id"])).scalar_one()
-        return _task_to_response(task)
+    task = db.execute(select(Task).where(Task.id == _valid_id(task_id), Task.tenant_id == context["tenant_id"])).scalar_one()
+    return _task_to_response(task)
 
 @router.get("/tasks/{task_id}/result", response_model=TaskResultResponse)
 def get_task_result(task_id: str, db: Session = Depends(get_db), context: dict = Depends(get_current_context)) -> TaskResultResponse:
