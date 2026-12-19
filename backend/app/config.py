@@ -13,14 +13,15 @@ class Settings(BaseSettings):
     app_name: str = "AEGIS"
     app_version: str = "0.2.0"
     debug: bool = False
-
     database_url: str = "sqlite:///./aegis.db"
     api_v1_prefix: str = "/api/v1"
-
-    # Set a unique value through the environment before exposing the API publicly.
     secret_key: str = ""
     api_key: str = ""
     access_token_expire_minutes: int = 60
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
 
     llm_provider: str = "mock"
     mock_provider_enabled: bool = True
