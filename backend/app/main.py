@@ -15,6 +15,8 @@ from app.security import api_key_guard, api_rate_limit_guard
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.app_env.lower() == "production" and settings.llm_provider.strip().lower() == "mock":
+        raise RuntimeError("The mock provider is disabled in production; configure a real provider")
     init_db()
     yield
 
