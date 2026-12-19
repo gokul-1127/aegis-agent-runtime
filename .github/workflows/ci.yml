@@ -30,6 +30,8 @@ jobs:
       - name: Compile backend
         working-directory: backend
         run: python -m compileall -q app tests
+      - name: Validate fresh database migration
+        run: PYTHONPATH=backend DATABASE_URL=sqlite:///./migration-test.db alembic upgrade head
       - name: Run tests
         working-directory: backend
         run: python -m pytest -q
