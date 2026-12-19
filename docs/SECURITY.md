@@ -10,12 +10,14 @@ internet until the controls below have been implemented and independently tested
 - Ollama requests have a configurable timeout.
 - Workflow transitions and step outcomes are recorded in an audit table.
 - Optional API-key protection can be enabled for mutating API routes by setting `API_KEY`; clients must send `X-API-Key`.
+- A configurable per-client, per-route sliding-window rate limiter is enabled for versioned API routes. Configure it with `RATE_LIMIT_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS`; rejected requests return HTTP 429 and a `Retry-After` header.
 - The default provider is the deterministic mock provider.
 
 ## Required before production
 
-- Implement and enable authentication and authorization for every mutating endpoint.
-- Add request rate limits and payload-size limits.
+- Implement and enable user authentication and authorization for every endpoint; the current shared API key is not user identity or role-based authorization.
+- Replace the in-memory rate limiter with a shared Redis-backed or gateway limiter before running multiple workers; its counters reset on restart and are not shared between processes.
+- Add request body-size limits and per-user quotas.
 - Restrict CORS to known frontend origins.
 - Use HTTPS behind a maintained reverse proxy.
 - Use PostgreSQL with backups for multi-user or production workloads.
