@@ -56,3 +56,18 @@ def test_workflow_api_rejects_forward_or_self_dependencies():
         ],
     })
     assert response.status_code == 422
+
+
+def test_workflow_and_audit_are_isolated_between_workspaces():
+    owner = make_client()
+    other = make_client()
+    created = owner.post("/api/v1/workflows", json={
+        "name": "Private pipeline",
+        "steps": [{"name": "private step", "input_payload": {}, "depends_on": []}],
+    })
+    assert created.status_code == 201, created.text
+    workflow_id = created.json()["id"]
+    assert other.get(f"/api/v1/workflows/{workflow_id}").status_code == 404
+    assert other.post(f"/api/v1/workflows/{workflow_id}/execute").status_code == 404
+    assert other.get(f"/api/v1/workflows/{workflow_id}/audit").status_code == 404
+    assert all(item["id"] != workflow_id for item in other.get("/api/v1/workflows").json())
