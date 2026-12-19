@@ -29,10 +29,10 @@ def upgrade():
         bind.execute(sa.text(f"UPDATE {table} SET tenant_id=:tenant_id WHERE tenant_id IS NULL"), {"tenant_id":tenant_id})
         if bind.dialect.name == "postgresql":
             op.alter_column(table, "tenant_id", existing_type=sa.String(length=36), nullable=False)
-            existing_fks = {fk.get("name") for fk in inspect(bind).get_foreign_keys(table)}
-            fk_name = f"fk_{table}_tenant_id_tenants"
-            if fk_name not in existing_fks:
-                op.create_foreign_key(fk_name, table, "tenants", ["tenant_id"], ["id"], ondelete="CASCADE")
+            existing_fks = inspect(bind).get_foreign_keys(table)
+            has_tenant_fk = any(fk.get("referred_table") == "tenants" and fk.get("constrained_columns") == ["tenant_id"] for fk in existing_fks)
+            if not has_tenant_fk:
+                op.create_foreign_key(f"fk_{table}_tenant_id_tenants", table, "tenants", ["tenant_id"], ["id"], ondelete="CASCADE")
         existing_indexes = {idx["name"] for idx in inspect(bind).get_indexes(table)}
         index_name = f"ix_{table}_tenant_id"
         if index_name not in existing_indexes:
