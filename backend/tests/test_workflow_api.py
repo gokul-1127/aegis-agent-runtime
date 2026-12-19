@@ -17,6 +17,9 @@ def test_workflow_api_create_execute_and_audit():
     assert created.status_code == 201
     workflow = created.json()
     workflow_id = workflow["id"]
+    listed = client.get("/api/v1/workflows")
+    assert listed.status_code == 200
+    assert any(item["id"] == workflow_id for item in listed.json())
     assert workflow["status"] == "PENDING"
     assert len(workflow["steps"]) == 2
 
