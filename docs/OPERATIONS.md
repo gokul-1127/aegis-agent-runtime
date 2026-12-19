@@ -8,7 +8,7 @@
 5. Keep PostgreSQL and Redis private; expose only the API through a TLS-terminating reverse proxy. Configure firewall rules, TLS, DNS, and platform secrets outside this repository.
 
 ## Backups
-Run `scripts/backup.sh` on a host with Docker Compose access. Copy encrypted backups off-host and define a retention policy. To restore, use `scripts/restore.sh <backup.sql.gz>`; this is destructive and requires explicit confirmation. Test restores regularly.
+Run `sh scripts/backup.sh` on a host with Docker Compose access. Copy encrypted backups off-host and define a retention policy. To restore, use `sh scripts/restore.sh <backup.sql.gz>`; this is destructive and requires explicit confirmation. Test restores regularly.
 
 ## Release checklist
 - CI is green for backend Python 3.11/3.12/3.13 and frontend build.
