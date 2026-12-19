@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.db import SessionLocal
 from app.models.orchestration import AuditEvent, Workflow, WorkflowStep
@@ -52,8 +52,9 @@ class OrchestrationEngine:
                 entity_id=workflow.id, details={"step_count": len(steps)}
             ))
             db.commit()
-            db.refresh(workflow)
-            return workflow
+            return db.execute(
+                select(Workflow).options(selectinload(Workflow.steps)).where(Workflow.id == workflow.id)
+            ).scalar_one()
 
     def execute_workflow(self, workflow_id: str) -> Workflow:
         with self.session_factory() as db:
@@ -133,5 +134,6 @@ class OrchestrationEngine:
                 details={"completed_steps": len(completed_positions), "total_steps": len(workflow.steps)}
             ))
             db.commit()
-            db.refresh(workflow)
-            return workflow
+            return db.execute(
+                select(Workflow).options(selectinload(Workflow.steps)).where(Workflow.id == workflow.id)
+            ).scalar_one()
