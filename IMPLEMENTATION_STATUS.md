@@ -30,7 +30,8 @@ Status labels distinguish implemented code from code verified by automated tests
 - Debug mode defaults to false; CORS origins are configurable.
 - Workflow audit records: implemented and tested.
 - Fine-grained users, roles, policy engine, and authorization scopes: not yet implemented.
-- Rate limiting, request quotas, and production secret rotation: not yet implemented.
+- In-memory per-client, per-route sliding-window rate limiting with HTTP 429 and Retry-After: implemented and tested.
+- Shared/distributed rate limiting, request quotas, and production secret rotation: not yet implemented.
 
 ## Phase 5 — Dashboard
 
@@ -46,18 +47,17 @@ Status labels distinguish implemented code from code verified by automated tests
 
 ## Verification — 19 December 2026
 
-GitHub Actions run #31 (commit `172668fc902e443587fc5dd48c9c7c0b3a92c48f`):
+GitHub Actions run #51 (commit `9421432506ea1296c7717464f3f2b79644b570f3`):
 
 | Check | Result |
 |---|---|
-| Backend Python 3.11 | 60 passed, 1 warning |
+| Backend Python 3.11 | 61 passed, 1 warning |
 | Backend Python 3.12 | 60 passed, 1 warning |
 | Backend Python 3.13 | 60 passed, 1 warning |
 | Backend compileall | Passed on all three versions |
 | Next.js production build | Passed |
 | npm dependency audit during install | 0 vulnerabilities |
 
-The remaining warning is the existing Starlette TestClient deprecation warning.
-The pull request remains open and has not been merged into `master`.
+The remaining Python warning is the existing Starlette TestClient deprecation warning. GitHub Actions also reports Node 20 action-runtime deprecation notices; the build itself succeeds. The pull request remains open pending the final CI run and merge.
 Production deployment is not approved until the remaining security and operations
 requirements above are addressed.
