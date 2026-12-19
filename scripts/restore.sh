@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 set -eu
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
 FILE="${1:?Usage: scripts/restore.sh backups/file.sql.gz}"
 : "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
 if [ ! -f "$FILE" ]; then echo "Backup file not found: $FILE" >&2; exit 1; fi
