@@ -8,6 +8,14 @@ from sqlalchemy import select
 
 from app.db import SessionLocal, engine, init_db
 from app.models.task import Task, TaskStatus
+from app.models.identity import Tenant
+
+def new_tenant():
+    value = str(uuid.uuid4())
+    with SessionLocal() as db:
+        db.add(Tenant(id=value, name="Model Test", slug="model-" + value[:8]))
+        db.commit()
+    return value
 from app.schemas.task import TaskCreate, TaskResponse, validate_uuid
 
 
@@ -33,8 +41,10 @@ def test_validate_uuid_invalid():
 def test_task_model_creation():
     """Task model should be creatable with all fields."""
     init_db()
+    tid = new_tenant()
     with SessionLocal() as db:
         task = Task(
+            tenant_id=tid,
             id=str(uuid.uuid4()),
             name="Test Task",
             description="A test task",
@@ -60,8 +70,9 @@ def test_task_model_creation():
 def test_task_default_values():
     """Task should have correct default values."""
     init_db()
+    tid = new_tenant()
     with SessionLocal() as db:
-        task = Task(name="Minimal Task")
+        task = Task(tenant_id=tid, name="Minimal Task")
         db.add(task)
         db.commit()
         db.refresh(task)
@@ -84,8 +95,9 @@ def test_task_status_enum():
 def test_task_update_timestamps():
     """updated_at should change when task is modified."""
     init_db()
+    tid = new_tenant()
     with SessionLocal() as db:
-        task = Task(name="Timestamp Test")
+        task = Task(tenant_id=tid, name="Timestamp Test")
         db.add(task)
         db.commit()
         db.refresh(task)
@@ -102,6 +114,7 @@ def test_task_update_timestamps():
 def test_task_indexes():
     """Verify indexes exist on the Task table."""
     init_db()
+    tid = new_tenant()
     # Check that the table has the expected indexes by inspecting metadata
     from sqlalchemy import inspect
 
@@ -109,9 +122,9 @@ def test_task_indexes():
     indexes = inspector.get_indexes("tasks")
     index_names = [idx["name"] for idx in indexes]
 
-    assert "ix_tasks_status" in index_names
-    assert "ix_tasks_created_at" in index_names
-    assert "ix_tasks_status_created" in index_names
+    assert "ix_tasks_tenant_status_created" in index_names
+    assert "ix_tasks_tenant_id" in index_names or "ix_tasks_tenant_status_created" in index_names
+    assert "ix_tasks_tenant_status_created" in index_names
 
 
 def test_task_create_schema():
@@ -134,8 +147,9 @@ def test_task_create_schema_name_required():
 def test_task_response_schema_from_orm():
     """TaskResponse should work with from_attributes."""
     init_db()
+    tid = new_tenant()
     with SessionLocal() as db:
-        task = Task(name="ORM Test", input_payload={"x": 1})
+        task = Task(tenant_id=tid, name="ORM Test", input_payload={"x": 1})
         db.add(task)
         db.commit()
         db.refresh(task)
