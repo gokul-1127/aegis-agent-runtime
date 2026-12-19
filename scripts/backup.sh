@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 set -eu
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
 : "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 mkdir -p "$BACKUP_DIR"
