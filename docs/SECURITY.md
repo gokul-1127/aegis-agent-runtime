@@ -9,6 +9,7 @@ internet until the controls below have been implemented and independently tested
 - Secrets are expected to be supplied through environment variables.
 - Ollama requests have a configurable timeout.
 - Workflow transitions and step outcomes are recorded in an audit table.
+- Optional API-key protection can be enabled for mutating API routes by setting `API_KEY`; clients must send `X-API-Key`.
 - The default provider is the deterministic mock provider.
 
 ## Required before production
