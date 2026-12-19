@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_db
-from app.models.identity import Membership, User
+from app.models.identity import Membership, Tenant, User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 _hasher = PasswordHasher()
@@ -51,7 +51,8 @@ def get_current_context(token: Annotated[str, Depends(oauth2_scheme)],
     user = db.execute(select(User).where(User.id == user_id, User.is_active.is_(True))).scalar_one_or_none()
     membership = db.execute(select(Membership).where(
         Membership.user_id == user_id, Membership.tenant_id == tenant_id)).scalar_one_or_none()
-    if not user or not membership:
+    tenant = db.execute(select(Tenant).where(Tenant.id == tenant_id, Tenant.status == "ACTIVE")).scalar_one_or_none()
+    if not user or not membership or not tenant:
         raise unauthorized
     return {"user": user, "tenant_id": tenant_id, "role": membership.role}
 
