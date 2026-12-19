@@ -251,3 +251,14 @@ def test_full_task_lifecycle():
     task = next((t for t in items if t["id"] == task_id), None)
     assert task is not None
     assert task["status"] == "COMPLETED"
+
+def test_task_isolation_between_workspaces():
+    owner = make_client()
+    other = make_client()
+    created = owner.post("/api/v1/tasks", json={"name": "Tenant private task"})
+    assert created.status_code == 201
+    task_id = created.json()["id"]
+    assert other.get(f"/api/v1/tasks/{task_id}").status_code == 404
+    assert other.get(f"/api/v1/tasks/{task_id}/result").status_code == 404
+    assert all(item["id"] != task_id for item in other.get("/api/v1/tasks").json()["items"])
+    assert other.post(f"/api/v1/tasks/{task_id}/execute").status_code == 404
