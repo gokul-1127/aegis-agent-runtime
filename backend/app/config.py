@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2"
     ollama_timeout_seconds: float = 120.0
+    rate_limit_requests: int = 120
+    rate_limit_window_seconds: int = 60
 
 
 settings = Settings()
