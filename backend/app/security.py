@@ -29,6 +29,7 @@ async def api_key_guard(request: Request, call_next):
     protected = (
         path.startswith(settings.api_v1_prefix + "/")
         and path != settings.api_v1_prefix + "/health"
+        and not path.startswith(settings.api_v1_prefix + "/auth/")
         and request.method in {"POST", "PUT", "PATCH", "DELETE"}
     )
     if protected and settings.api_key:
