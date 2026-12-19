@@ -31,6 +31,17 @@ def create_workflow(payload: WorkflowCreate):
     return workflow
 
 
+@router.get("", response_model=list[WorkflowResponse])
+def list_workflows(
+    limit: int =  Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """List the most recently created workflows."""
+    return db.execute(
+        select(Workflow).order_by(Workflow.created_at.desc()).limit(limit)
+    ).scalars().unique().all()
+
+
 @router.get("/{workflow_id}", response_model=WorkflowResponse)
 def get_workflow(workflow_id: str, db: Session = Depends(get_db)):
     workflow = db.execute(
