@@ -14,6 +14,8 @@ from app.engine.execution import (
     TaskNotExecutableError,
 )
 from app.models.task import Task, TaskStatus
+from app.config import settings
+from app.providers.factory import create_provider
 from app.schemas.task import (
     TaskCreate,
     TaskListResponse,
@@ -32,7 +34,7 @@ def get_engine() -> ExecutionEngine:
     """Get or create the execution engine."""
     global _execution_engine
     if _execution_engine is None:
-        _execution_engine = ExecutionEngine()
+        _execution_engine = ExecutionEngine(provider=create_provider(settings))
         _execution_engine.create_tables()
     return _execution_engine
 
