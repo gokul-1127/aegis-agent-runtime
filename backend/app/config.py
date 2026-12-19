@@ -25,5 +25,9 @@ class Settings(BaseSettings):
     llm_provider: str = "mock"
     mock_provider_enabled: bool = True
 
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "llama3.2"
+    ollama_timeout_seconds: float = 120.0
+
 
 settings = Settings()
