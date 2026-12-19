@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:////data/aegis.db
+      DEBUG: "false"
+      LLM_PROVIDER: mock
+      MOCK_PROVIDER_ENABLED: "true"
+    volumes:
+      - aegis-data:/data
+    restart: unless-stopped
+
+volumes:
+  aegis-data:
