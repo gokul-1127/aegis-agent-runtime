@@ -2,12 +2,10 @@
 
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.11–3.13 recommended for CI parity
 - pip
 
 ## Install and test
-
-From this directory:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -20,32 +18,43 @@ python -m pytest -q
 uvicorn app.main:app --reload
 ```
 
-The API documentation is available at `http://127.0.0.1:8000/docs`.
+API docs: `http://127.0.0.1:8000/docs`.
 
-## Provider configuration
+## Providers
 
-The default provider is the deterministic mock provider. It requires no external
-service and is suitable for tests:
+The default provider is MockProvider:
 
-```bash
+```env
 LLM_PROVIDER=mock
 MOCK_PROVIDER_ENABLED=true
 ```
 
-To use Ollama, install and start Ollama separately, pull a model supported by
-your machine, and configure the backend environment:
+For Ollama, start an Ollama server and make the selected model available:
 
-```bash
+```env
 LLM_PROVIDER=ollama
 OLLAMA_BASE_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=llama3.2
 OLLAMA_TIMEOUT_SECONDS=120
 ```
 
-The configured model must already be available in the Ollama server. The
-backend calls Ollama's non-streaming `/api/generate` endpoint. A task input
-with a non-empty `prompt` field is sent as the prompt; otherwise the JSON task
-input is serialized into a general task prompt.
+A task input with a non-empty `prompt` field is sent as the prompt. Otherwise,
+the structured JSON input is serialized into a general task prompt.
 
-Do not commit API keys, credentials, or local `.env` files. The Ollama provider
-does not require an API key when connecting to a local Ollama instance.
+## Workflows
+
+Create a workflow with ordered steps. `depends_on` contains zero-based indexes
+of prerequisite steps and may only refer to earlier steps. Execute with
+`POST /api/v1/workflows/{workflow_id}/execute`. A failed prerequisite blocks
+its dependants; independent steps are still attempted. This version executes
+steps sequentially.
+
+## API protection
+
+Set `API_KEY` to require the `X-API-Key` header for mutating API routes.
+Leave it unset for local development. Do not place a production API key in a
+browser-exposed frontend environment variable. Put an authenticated backend
+proxy in front of the dashboard before enabling API-key protection in a public
+deployment.
+
+Never commit real credentials or local `.env` files.
