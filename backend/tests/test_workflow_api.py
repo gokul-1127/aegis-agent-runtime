@@ -2,10 +2,20 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.config import settings
+import uuid
+
+def make_client():
+    settings.secret_key = "test-secret-key-that-is-at-least-32-characters-long"
+    client = TestClient(app)
+    response = client.post("/api/v1/auth/register", json={"email": f"wf-{uuid.uuid4().hex}@example.com", "password": "Correct-Horse-Battery-42", "full_name": "Workflow Test", "organization_name": "Workflow Workspace"})
+    assert response.status_code == 201, response.text
+    client.headers.update({"Authorization": "Bearer " + response.json()["access_token"]})
+    return client
 
 
 def test_workflow_api_create_execute_and_audit():
-    client = TestClient(app)
+    client = make_client()
     created = client.post("/api/v1/workflows", json={
         "name": "API pipeline",
         "description": "integration test",
@@ -38,7 +48,7 @@ def test_workflow_api_create_execute_and_audit():
 
 
 def test_workflow_api_rejects_forward_or_self_dependencies():
-    client = TestClient(app)
+    client = make_client()
     response = client.post("/api/v1/workflows", json={
         "name": "Invalid pipeline",
         "steps": [
