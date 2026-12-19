@@ -9,7 +9,7 @@ def test_register_login_and_tenant_membership():
     settings.secret_key = "test-secret-key-that-is-long-enough-123456"
     try:
         client = TestClient(app)
-        email = f"{uuid.uuid4().hex}@example.test"
+        email = f"{uuid.uuid4().hex}@example.com"
         registered = client.post("/api/v1/auth/register", json={
             "email": email, "password": "correct-horse-battery-staple",
             "full_name": "Test Owner", "organization_name": "Alpha Workspace"
@@ -36,7 +36,7 @@ def test_auth_rejects_invalid_credentials():
     settings.secret_key = "test-secret-key-that-is-long-enough-123456"
     try:
         response = TestClient(app).post("/api/v1/auth/login", json={
-            "email": "missing@example.test", "password": "not-a-real-password"
+            "email": "missing@example.com", "password": "not-a-real-password"
         })
         assert response.status_code == 401
     finally:
