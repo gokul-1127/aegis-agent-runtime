@@ -2,7 +2,7 @@ name: AEGIS CI
 
 on:
   push:
-    branches: [master, "phase-*"]
+    branches: [master, "phase-*", "saas-platform"]
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -30,6 +30,8 @@ jobs:
       - name: Compile backend
         working-directory: backend
         run: python -m compileall -q app tests
+      - name: Validate fresh database migration
+        run: PYTHONPATH=backend DATABASE_URL=sqlite:///./migration-test.db alembic upgrade head
       - name: Run tests
         working-directory: backend
         run: python -m pytest -q
@@ -40,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install dependencies
         working-directory: frontend
         run: npm install

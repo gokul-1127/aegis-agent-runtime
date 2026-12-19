@@ -27,3 +27,8 @@ internet until the controls below have been implemented and independently tested
 
 SQLite in the current execution engine is not a distributed queue and does not
 provide exactly-once execution guarantees across multiple workers.
+
+
+## SaaS implementation status
+
+The `saas-platform` branch introduces account registration, Argon2 password hashing, signed short-lived JWT access tokens, tenant records, tenant memberships, role claims, tenant listing, and membership-checked tenant switching. This is an identity foundation only. Task and workflow CRUD/execution routes have not yet been converted to tenant-scoped queries, refresh-token rotation and revocation are not implemented, and a database migration rollout has not been validated. Do not expose this branch to the public internet or describe it as production-ready until those controls and their negative-path tests are complete.

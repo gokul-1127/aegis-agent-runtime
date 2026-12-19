@@ -4,11 +4,26 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.config import settings
+import uuid
+
+def make_client():
+    settings.secret_key = "test-secret-key-that-is-at-least-32-characters-long"
+    client = TestClient(app)
+    response = client.post("/api/v1/auth/register", json={
+        "email": f"api-{uuid.uuid4().hex}@example.com",
+        "password": "Correct-Horse-Battery-42",
+        "full_name": "API Test",
+        "organization_name": "API Test Workspace",
+    })
+    assert response.status_code == 201, response.text
+    client.headers.update({"Authorization": "Bearer " + response.json()["access_token"]})
+    return client
 
 
 def test_create_task():
     """POST /api/v1/tasks should create a new task."""
-    client = TestClient(app)
+    client = make_client()
     response = client.post(
         "/api/v1/tasks",
         json={"name": "API Test Task", "description": "Created via API", "input_payload": {"key": "value"}},
@@ -26,7 +41,7 @@ def test_create_task():
 
 def test_create_task_minimal():
     """POST /api/v1/tasks should work with only required fields."""
-    client = TestClient(app)
+    client = make_client()
     response = client.post("/api/v1/tasks", json={"name": "Minimal Task"})
 
     assert response.status_code == 201
@@ -37,14 +52,14 @@ def test_create_task_minimal():
 
 def test_create_task_validation():
     """POST /api/v1/tasks should reject invalid input."""
-    client = TestClient(app)
+    client = make_client()
     response = client.post("/api/v1/tasks", json={"name": ""})
     assert response.status_code == 422
 
 
 def test_list_tasks():
     """GET /api/v1/tasks should list tasks with pagination."""
-    client = TestClient(app)
+    client = make_client()
 
     # Create a few tasks
     for i in range(3):
@@ -63,7 +78,7 @@ def test_list_tasks():
 
 def test_list_tasks_filter_by_status():
     """GET /api/v1/tasks should filter by status."""
-    client = TestClient(app)
+    client = make_client()
     client.post("/api/v1/tasks", json={"name": "Pending Task"})
     client.post("/api/v1/tasks", json={"name": "Another Pending Task"})
 
@@ -77,7 +92,7 @@ def test_list_tasks_filter_by_status():
 
 def test_get_task():
     """GET /api/v1/tasks/{id} should retrieve a single task."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post("/api/v1/tasks", json={"name": "Get Task"})
     task_id = create_resp.json()["id"]
 
@@ -91,7 +106,7 @@ def test_get_task():
 
 def test_get_task_not_found():
     """GET /api/v1/tasks/{id} should return 404 for non-existent task."""
-    client = TestClient(app)
+    client = make_client()
     fake_id = "00000000-0000-0000-0000-000000000000"
     response = client.get(f"/api/v1/tasks/{fake_id}")
 
@@ -100,7 +115,7 @@ def test_get_task_not_found():
 
 def test_get_task_invalid_uuid():
     """GET /api/v1/tasks/{id} should return 400 for invalid UUID."""
-    client = TestClient(app)
+    client = make_client()
     response = client.get("/api/v1/tasks/not-a-uuid")
 
     assert response.status_code == 400
@@ -108,7 +123,7 @@ def test_get_task_invalid_uuid():
 
 def test_execute_task():
     """POST /api/v1/tasks/{id}/execute should execute a pending task."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post(
         "/api/v1/tasks",
         json={"name": "Execute Task", "input_payload": {"data": "test"}},
@@ -126,7 +141,7 @@ def test_execute_task():
 
 def test_execute_task_already_completed():
     """POST /api/v1/tasks/{id}/execute should fail for already executed task."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post("/api/v1/tasks", json={"name": "Execute Once"})
     task_id = create_resp.json()["id"]
 
@@ -140,7 +155,7 @@ def test_execute_task_already_completed():
 
 def test_execute_task_not_found():
     """POST /api/v1/tasks/{id}/execute should return 404 for non-existent task."""
-    client = TestClient(app)
+    client = make_client()
     fake_id = "00000000-0000-0000-0000-000000000000"
     response = client.post(f"/api/v1/tasks/{fake_id}/execute")
 
@@ -149,7 +164,7 @@ def test_execute_task_not_found():
 
 def test_cancel_task():
     """POST /api/v1/tasks/{id}/cancel should cancel a pending task."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post("/api/v1/tasks", json={"name": "Cancel Task"})
     task_id = create_resp.json()["id"]
 
@@ -162,7 +177,7 @@ def test_cancel_task():
 
 def test_cancel_task_not_pending():
     """POST /api/v1/tasks/{id}/cancel should fail for non-pending task."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post("/api/v1/tasks", json={"name": "Execute Then Cancel"})
     task_id = create_resp.json()["id"]
 
@@ -176,7 +191,7 @@ def test_cancel_task_not_pending():
 
 def test_get_task_result():
     """GET /api/v1/tasks/{id}/result should return execution result."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post(
         "/api/v1/tasks", json={"name": "Result Task", "input_payload": {"x": 1}}
     )
@@ -194,7 +209,7 @@ def test_get_task_result():
 
 def test_get_task_result_pending():
     """GET /api/v1/tasks/{id}/result should work for pending task (returns no output)."""
-    client = TestClient(app)
+    client = make_client()
     create_resp = client.post("/api/v1/tasks", json={"name": "Pending Result"})
     task_id = create_resp.json()["id"]
 
@@ -209,7 +224,7 @@ def test_get_task_result_pending():
 
 def test_full_task_lifecycle():
     """Test the complete task lifecycle: create -> execute -> get result."""
-    client = TestClient(app)
+    client = make_client()
 
     # Create
     create_resp = client.post(
@@ -236,3 +251,14 @@ def test_full_task_lifecycle():
     task = next((t for t in items if t["id"] == task_id), None)
     assert task is not None
     assert task["status"] == "COMPLETED"
+
+def test_task_isolation_between_workspaces():
+    owner = make_client()
+    other = make_client()
+    created = owner.post("/api/v1/tasks", json={"name": "Tenant private task"})
+    assert created.status_code == 201
+    task_id = created.json()["id"]
+    assert other.get(f"/api/v1/tasks/{task_id}").status_code == 404
+    assert other.get(f"/api/v1/tasks/{task_id}/result").status_code == 404
+    assert all(item["id"] != task_id for item in other.get("/api/v1/tasks").json()["items"])
+    assert other.post(f"/api/v1/tasks/{task_id}/execute").status_code == 404

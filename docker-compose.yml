@@ -1,16 +1,49 @@
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: aegis
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}
+    volumes:
+      - aegis-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in your environment}"]
+    volumes:
+      - aegis-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
   api:
     build: .
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: sqlite:////data/aegis.db
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://aegis:${POSTGRES_PASSWORD}@db:5432/aegis
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       DEBUG: "false"
-      LLM_PROVIDER: mock
-      MOCK_PROVIDER_ENABLED: "true"
-    volumes:
-      - aegis-data:/data
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY to a random value of at least 32 characters}
+      API_KEY: ${API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      MOCK_PROVIDER_ENABLED: ${MOCK_PROVIDER_ENABLED:-true}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
-
 volumes:
-  aegis-data:
+  aegis-postgres:
+  aegis-redis:
