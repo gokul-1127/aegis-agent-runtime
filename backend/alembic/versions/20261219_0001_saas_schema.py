@@ -29,8 +29,14 @@ def upgrade():
         bind.execute(sa.text(f"UPDATE {table} SET tenant_id=:tenant_id WHERE tenant_id IS NULL"), {"tenant_id":tenant_id})
         if bind.dialect.name == "postgresql":
             op.alter_column(table, "tenant_id", existing_type=sa.String(length=36), nullable=False)
-            op.create_foreign_key(f"fk_{table}_tenant_id_tenants", table, "tenants", ["tenant_id"], ["id"], ondelete="CASCADE")
-        op.create_index(f"ix_{table}_tenant_id", table, ["tenant_id"], unique=False)
+            existing_fks = {fk.get("name") for fk in inspect(bind).get_foreign_keys(table)}
+            fk_name = f"fk_{table}_tenant_id_tenants"
+            if fk_name not in existing_fks:
+                op.create_foreign_key(fk_name, table, "tenants", ["tenant_id"], ["id"], ondelete="CASCADE")
+        existing_indexes = {idx["name"] for idx in inspect(bind).get_indexes(table)}
+        index_name = f"ix_{table}_tenant_id"
+        if index_name not in existing_indexes:
+            op.create_index(index_name, table, ["tenant_id"], unique=False)
 
 def downgrade():
     raise RuntimeError("Irreversible migration: legacy tenant backfill requires manual recovery")
