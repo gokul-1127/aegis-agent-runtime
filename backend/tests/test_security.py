@@ -30,3 +30,24 @@ def test_health_route_remains_public_when_api_key_is_configured():
         assert response.status_code == 200
     finally:
         settings.api_key = previous
+
+
+def test_api_rate_limit_returns_429_and_retry_after():
+    from app.security import reset_rate_limits
+
+    previous_limit = settings.rate_limit_requests
+    previous_window = settings.rate_limit_window_seconds
+    settings.rate_limit_requests = 1
+    settings.rate_limit_window_seconds = 60
+    reset_rate_limits()
+    try:
+        client = TestClient(app)
+        first = client.get("/api/v1/health")
+        second = client.get("/api/v1/health")
+        assert first.status_code == 200
+        assert second.status_code == 429
+        assert int(second.headers["Retry-After"]) >= 1
+    finally:
+        settings.rate_limit_requests = previous_limit
+        settings.rate_limit_window_seconds = previous_window
+        reset_rate_limits()
