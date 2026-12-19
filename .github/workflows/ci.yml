@@ -2,7 +2,7 @@ name: AEGIS CI
 
 on:
   push:
-    branches: [master, "phase-*"]
+    branches: [master, "phase-*", "saas-platform"]
   pull_request:
     branches: [master]
   workflow_dispatch:
