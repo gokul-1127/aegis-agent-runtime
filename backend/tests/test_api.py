@@ -9,7 +9,7 @@ import uuid
 
 def make_client():
     settings.secret_key = "test-secret-key-that-is-at-least-32-characters-long"
-    client = make_client()
+    client = TestClient(app)
     response = client.post("/api/v1/auth/register", json={
         "email": f"api-{uuid.uuid4().hex}@example.com",
         "password": "Correct-Horse-Battery-42",
